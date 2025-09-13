@@ -1,0 +1,767 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>EAN Scanner Pro</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="EAN Scanner Pro">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <style>
+        /* Force styling - inline to prevent loading issues */
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+```
+    html, body { 
+        height: 100%; 
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        background: #007bff !important;
+        color: white !important;
+        overflow-x: hidden;
+    }
+
+    body {
+        background: linear-gradient(135deg, #007bff 0%, #0056b3 100%) !important;
+        min-height: 100vh !important;
+    }
+
+    .header {
+        background: rgba(255,255,255,0.15) !important;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        padding: 20px !important;
+        text-align: center !important;
+        border-bottom: 1px solid rgba(255,255,255,0.2) !important;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+    }
+
+    .header h1 {
+        font-size: 28px !important;
+        font-weight: 700 !important;
+        margin-bottom: 8px !important;
+        color: white !important;
+    }
+
+    .header p {
+        font-size: 14px !important;
+        opacity: 0.9 !important;
+        color: white !important;
+    }
+
+    .container {
+        max-width: 500px !important;
+        margin: 0 auto !important;
+        padding: 20px !important;
+    }
+
+    .section {
+        background: rgba(255,255,255,0.15) !important;
+        backdrop-filter: blur(15px);
+        -webkit-backdrop-filter: blur(15px);
+        border-radius: 20px !important;
+        padding: 30px !important;
+        margin-bottom: 25px !important;
+        border: 1px solid rgba(255,255,255,0.25) !important;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.1) !important;
+    }
+
+    .section h2 {
+        font-size: 22px !important;
+        margin-bottom: 20px !important;
+        color: white !important;
+        font-weight: 600 !important;
+    }
+
+    .upload-area {
+        border: 3px dashed rgba(255,255,255,0.5) !important;
+        border-radius: 15px !important;
+        padding: 40px 20px !important;
+        text-align: center !important;
+        cursor: pointer !important;
+        transition: all 0.3s ease !important;
+        background: rgba(255,255,255,0.05) !important;
+        position: relative !important;
+    }
+
+    .upload-area:hover {
+        border-color: rgba(255,255,255,0.8) !important;
+        background: rgba(255,255,255,0.1) !important;
+        transform: translateY(-2px) !important;
+    }
+
+    .upload-area input {
+        position: absolute !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        opacity: 0 !important;
+        cursor: pointer !important;
+    }
+
+    .upload-icon {
+        font-size: 60px !important;
+        margin-bottom: 15px !important;
+        display: block !important;
+    }
+
+    .upload-text {
+        font-size: 18px !important;
+        font-weight: 600 !important;
+        color: white !important;
+        margin-bottom: 8px !important;
+    }
+
+    .upload-subtext {
+        font-size: 14px !important;
+        color: rgba(255,255,255,0.8) !important;
+    }
+
+    .status {
+        margin-top: 20px !important;
+        padding: 15px !important;
+        border-radius: 12px !important;
+        font-weight: 600 !important;
+        display: none !important;
+    }
+
+    .status.success {
+        background: rgba(40, 167, 69, 0.3) !important;
+        border: 2px solid rgba(40, 167, 69, 0.6) !important;
+        color: #28a745 !important;
+        display: block !important;
+    }
+
+    .status.error {
+        background: rgba(220, 53, 69, 0.3) !important;
+        border: 2px solid rgba(220, 53, 69, 0.6) !important;
+        color: #dc3545 !important;
+        display: block !important;
+    }
+
+    .scanner-section {
+        display: none !important;
+    }
+
+    .scanner-section.show {
+        display: block !important;
+    }
+
+    .input-group {
+        display: flex !important;
+        gap: 12px !important;
+        margin-bottom: 20px !important;
+    }
+
+    .ean-input {
+        flex: 1 !important;
+        padding: 15px !important;
+        border: 2px solid rgba(255,255,255,0.3) !important;
+        border-radius: 12px !important;
+        background: rgba(255,255,255,0.1) !important;
+        color: white !important;
+        font-size: 18px !important;
+        font-weight: 500 !important;
+    }
+
+    .ean-input::placeholder {
+        color: rgba(255,255,255,0.7) !important;
+    }
+
+    .ean-input:focus {
+        outline: none !important;
+        border-color: rgba(255,255,255,0.6) !important;
+        background: rgba(255,255,255,0.15) !important;
+    }
+
+    .btn {
+        padding: 15px 25px !important;
+        border: none !important;
+        border-radius: 12px !important;
+        font-size: 16px !important;
+        font-weight: 600 !important;
+        cursor: pointer !important;
+        transition: all 0.3s ease !important;
+        text-align: center !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 8px !important;
+        min-width: 140px !important;
+    }
+
+    .btn-success {
+        background: #28a745 !important;
+        color: white !important;
+        box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3) !important;
+    }
+
+    .btn-success:hover {
+        background: #218838 !important;
+        transform: translateY(-2px) !important;
+        box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4) !important;
+    }
+
+    .btn-primary {
+        background: rgba(255,255,255,0.2) !important;
+        color: white !important;
+        border: 2px solid rgba(255,255,255,0.3) !important;
+    }
+
+    .btn-primary:hover {
+        background: rgba(255,255,255,0.3) !important;
+        border-color: rgba(255,255,255,0.5) !important;
+        transform: translateY(-2px) !important;
+    }
+
+    .btn-secondary {
+        background: rgba(108,117,125,0.3) !important;
+        color: white !important;
+        border: 2px solid rgba(108,117,125,0.4) !important;
+    }
+
+    .btn-secondary:hover {
+        background: rgba(108,117,125,0.4) !important;
+        transform: translateY(-2px) !important;
+    }
+
+    .info-box {
+        background: rgba(255,255,255,0.08) !important;
+        border-radius: 12px !important;
+        padding: 20px !important;
+        margin-top: 20px !important;
+        font-size: 14px !important;
+        line-height: 1.6 !important;
+        color: rgba(255,255,255,0.9) !important;
+    }
+
+    .info-box strong {
+        color: #28a745 !important;
+        font-weight: 700 !important;
+    }
+
+    .stats {
+        display: flex !important;
+        justify-content: space-between !important;
+        margin-top: 15px !important;
+        font-size: 13px !important;
+        color: rgba(255,255,255,0.8) !important;
+    }
+
+    .loading {
+        display: none !important;
+        text-align: center !important;
+        padding: 30px !important;
+    }
+
+    .loading.show {
+        display: block !important;
+    }
+
+    .spinner {
+        width: 50px !important;
+        height: 50px !important;
+        border: 5px solid rgba(255,255,255,0.3) !important;
+        border-top: 5px solid white !important;
+        border-radius: 50% !important;
+        animation: spin 1s linear infinite !important;
+        margin: 0 auto 20px !important;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    .modal {
+        display: none !important;
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        background: rgba(0,0,0,0.8) !important;
+        z-index: 1000 !important;
+        backdrop-filter: blur(5px) !important;
+        -webkit-backdrop-filter: blur(5px) !important;
+    }
+
+    .modal.show {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+
+    .modal-content {
+        background: linear-gradient(135deg, #007bff 0%, #0056b3 100%) !important;
+        border-radius: 20px !important;
+        padding: 30px !important;
+        width: 90% !important;
+        max-width: 400px !important;
+        border: 2px solid rgba(255,255,255,0.3) !important;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.3) !important;
+    }
+
+    .modal h3 {
+        font-size: 24px !important;
+        margin-bottom: 20px !important;
+        text-align: center !important;
+        color: #28a745 !important;
+        font-weight: 700 !important;
+    }
+
+    .product-info {
+        background: rgba(255,255,255,0.1) !important;
+        border-radius: 15px !important;
+        padding: 25px !important;
+        margin-bottom: 25px !important;
+    }
+
+    .product-info p {
+        margin-bottom: 15px !important;
+        font-size: 16px !important;
+        color: white !important;
+    }
+
+    .product-info strong {
+        font-weight: 700 !important;
+        color: white !important;
+    }
+
+    .modal-buttons {
+        display: flex !important;
+        gap: 15px !important;
+    }
+
+    .notification {
+        position: fixed !important;
+        top: 20px !important;
+        right: 20px !important;
+        background: linear-gradient(135deg, #28a745 0%, #20692b 100%) !important;
+        color: white !important;
+        padding: 20px !important;
+        border-radius: 15px !important;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3) !important;
+        z-index: 1001 !important;
+        max-width: 320px !important;
+        font-size: 14px !important;
+    }
+
+    /* Mobile optimizations */
+    @media (max-width: 480px) {
+        .container { padding: 15px !important; }
+        .section { padding: 20px !important; }
+        .input-group { flex-direction: column !important; }
+        .btn { min-width: auto !important; width: 100% !important; }
+        .modal-content { width: 95% !important; padding: 20px !important; }
+        .header { padding: 15px !important; }
+        .header h1 { font-size: 24px !important; }
+    }
+</style>
+```
+
+</head>
+<body>
+    <div class="header">
+        <h1>📱 EAN Scanner Pro</h1>
+        <p>App developer: Sunny for Minli</p>
+    </div>
+
+```
+<div class="container">
+    <div class="section">
+        <h2>📂 CSV Upload</h2>
+        <div class="upload-area" onclick="document.getElementById('csvFile').click()">
+            <input type="file" id="csvFile" accept=".csv" style="display: none;">
+            <span class="upload-icon">📄</span>
+            <div class="upload-text">Klik hier om je CSV bestand te selecteren</div>
+            <div class="upload-subtext">Ondersteunde kolommen: EAN, Artikelbeschrijving, Prijs</div>
+        </div>
+        
+        <div id="uploadStatus" class="status"></div>
+        
+        <div id="uploadLoading" class="loading">
+            <div class="spinner"></div>
+            <p>CSV wordt verwerkt...</p>
+        </div>
+    </div>
+
+    <div id="scannerSection" class="section scanner-section">
+        <h2>🔍 Product Zoeken</h2>
+        
+        <div class="info-box" style="margin-bottom: 25px;">
+            <strong>🔍 EAN Invoeren</strong><br>
+            ✅ <strong>Handscanner:</strong> Scan direct in het veld hieronder<br>
+            ✅ <strong>Handmatig:</strong> Type het EAN nummer in<br>
+            ✅ <strong>Enter toets:</strong> Automatisch zoeken
+        </div>
+        
+        <div class="input-group">
+            <input type="text" id="manualEAN" class="ean-input" placeholder="Scan barcode hier of type EAN nummer..." inputmode="numeric" autocomplete="off">
+            <button class="btn btn-success" onclick="searchManualEAN()">🔍 Zoek</button>
+        </div>
+
+        <div class="info-box">
+            <strong>💡 Tips voor handscanner:</strong><br>
+            • Zet cursor in het invoerveld<br>
+            • Scan de barcode - zoekt automatisch<br>
+            • Werkt met alle USB/Bluetooth handscanners<br>
+            • Snelste methode voor bulk scanning!<br><br>
+            
+            <strong>📊 Duplicate Handling:</strong><br>
+            • Automatische detectie van dubbele EAN's<br>
+            • Behoudt altijd de goedkoopste prijs<br>
+            • Toont rapport van verwijderde duplicaten<br><br>
+            
+            <strong>🎯 Ondersteunde formaten:</strong><br>
+            EAN-8, EAN-13, UPC-A, UPC-E, Code-128, Code-39
+            
+            <div class="stats">
+                <span>Gezocht: <span id="searchCount">0</span></span>
+                <span>Gevonden: <span id="foundCount">0</span></span>
+                <span>Database: <span id="dbCount">0</span> producten</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Product Modal -->
+<div id="productModal" class="modal">
+    <div class="modal-content">
+        <h3>✅ Product Gevonden!</h3>
+        <div class="product-info" id="productInfo"></div>
+        <div class="modal-buttons">
+            <button class="btn btn-success" onclick="closeModal()" style="flex: 1;">👍 Oké</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let productDatabase = [];
+    let searchCount = 0;
+    let foundCount = 0;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('EAN Scanner Pro gestart - Mobile Optimized');
+        
+        // File upload handler
+        document.getElementById('csvFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file && (file.type === 'text/csv' || file.name.toLowerCase().endsWith('.csv'))) {
+                processCSV(file);
+            } else {
+                showStatus('error', 'Selecteer een geldig CSV bestand (.csv)');
+            }
+        });
+
+        // Enter key handler
+        document.getElementById('manualEAN').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchManualEAN();
+            }
+        });
+
+        // Auto-focus and barcode scanner support
+        setTimeout(() => {
+            document.getElementById('manualEAN').focus();
+        }, 1000);
+
+        let scannerTimeout;
+        document.getElementById('manualEAN').addEventListener('input', function(e) {
+            const value = e.target.value;
+            clearTimeout(scannerTimeout);
+            
+            if (value.length >= 8 && /^\d+$/.test(value)) {
+                scannerTimeout = setTimeout(() => {
+                    console.log('Auto-searching EAN from scanner:', value);
+                    searchManualEAN();
+                }, 100);
+            }
+        });
+
+        updateStats();
+    });
+
+    function processCSV(file) {
+        const loading = document.getElementById('uploadLoading');
+        const status = document.getElementById('uploadStatus');
+        
+        loading.classList.add('show');
+        status.style.display = 'none';
+
+        Papa.parse(file, {
+            header: true,
+            dynamicTyping: false,
+            skipEmptyLines: true,
+            transformHeader: header => header.trim().toLowerCase(),
+            complete: function(results) {
+                loading.classList.remove('show');
+                
+                const data = results.data;
+                if (data.length === 0) {
+                    showStatus('error', 'Het CSV bestand is leeg of bevat geen geldige data.');
+                    return;
+                }
+
+                productDatabase = processProductData(data);
+                
+                if (productDatabase.length > 0) {
+                    showStatus('success', `✅ ${productDatabase.length} producten geladen! Scanner is klaar voor gebruik.`);
+                    document.getElementById('scannerSection').classList.add('show');
+                    updateStats();
+                    
+                    setTimeout(() => {
+                        document.getElementById('scannerSection').scrollIntoView({ 
+                            behavior: 'smooth' 
+                        });
+                    }, 500);
+                } else {
+                    showStatus('error', 'Geen geldige producten gevonden. Controleer CSV kolommen.');
+                }
+            },
+            error: function(error) {
+                loading.classList.remove('show');
+                showStatus('error', 'Fout bij het lezen van het CSV bestand: ' + error.message);
+            }
+        });
+    }
+
+    function processProductData(data) {
+        const processed = [];
+        const duplicateMap = new Map();
+        const headers = Object.keys(data[0] || {});
+        
+        const descColumn = headers.find(h => 
+            h.includes('beschrijving') || h.includes('artikel') || h.includes('naam') || 
+            h.includes('product') || h.includes('omschrijving') || h.includes('title')
+        );
+        const priceColumn = headers.find(h => 
+            h.includes('prijs') || h.includes('price') || h.includes('bedrag') || 
+            h.includes('kosten') || h.includes('tarief')
+        );
+        const eanColumn = headers.find(h => 
+            h.includes('ean') || h.includes('barcode') || h.includes('code') || 
+            h.includes('gtin') || h.includes('upc')
+        );
+
+        if (!eanColumn) return [];
+
+        const allProducts = [];
+        data.forEach((row, index) => {
+            try {
+                const description = row[descColumn] || row[Object.keys(row)[0]] || 'Onbekend product';
+                const price = row[priceColumn] || '';
+                const ean = row[eanColumn] || '';
+
+                if (ean) {
+                    const cleanEAN = String(ean).replace(/[^\d]/g, '');
+                    if (cleanEAN.length >= 8 && cleanEAN.length <= 14) {
+                        allProducts.push({
+                            ean: cleanEAN,
+                            ean13: cleanEAN.padStart(13, '0'),
+                            description: String(description).trim(),
+                            price: formatPrice(price),
+                            numericPrice: parseNumericPrice(price),
+                            originalEAN: ean
+                        });
+                    }
+                }
+            } catch (error) {
+                console.warn(`Error processing row ${index + 1}:`, error);
+            }
+        });
+
+        // Handle duplicates
+        const eanGroups = new Map();
+        allProducts.forEach(product => {
+            const ean = product.ean;
+            if (!eanGroups.has(ean)) {
+                eanGroups.set(ean, []);
+            }
+            eanGroups.get(ean).push(product);
+        });
+
+        eanGroups.forEach((products, ean) => {
+            if (products.length === 1) {
+                processed.push(products[0]);
+            } else {
+                duplicateMap.set(ean, products.length);
+                
+                const sortedByPrice = products.sort((a, b) => {
+                    if (a.numericPrice === null && b.numericPrice === null) return 0;
+                    if (a.numericPrice === null) return 1;
+                    if (b.numericPrice === null) return -1;
+                    return a.numericPrice - b.numericPrice;
+                });
+                
+                processed.push(sortedByPrice[0]);
+            }
+        });
+
+        // Show duplicate notification
+        if (duplicateMap.size > 0) {
+            let totalDuplicates = 0;
+            duplicateMap.forEach(count => totalDuplicates += count - 1);
+            
+            setTimeout(() => {
+                showDuplicateNotification(totalDuplicates, duplicateMap.size);
+            }, 1000);
+        }
+
+        return processed;
+    }
+
+    function parseNumericPrice(price) {
+        if (!price) return null;
+        const cleanPrice = String(price).replace(/[^\d.,]/g, '');
+        if (!cleanPrice) return null;
+        const numPrice = parseFloat(cleanPrice.replace(',', '.'));
+        return isNaN(numPrice) ? null : numPrice;
+    }
+
+    function formatPrice(price) {
+        if (!price) return 'Prijs onbekend';
+        const cleanPrice = String(price).replace(/[^\d.,]/g, '');
+        if (!cleanPrice) return 'Prijs onbekend';
+        const numPrice = parseFloat(cleanPrice.replace(',', '.'));
+        return isNaN(numPrice) ? 'Prijs onbekend' : `€ ${numPrice.toFixed(2).replace('.', ',')}`;
+    }
+
+    function showStatus(type, message) {
+        const status = document.getElementById('uploadStatus');
+        status.className = `status ${type}`;
+        status.textContent = message;
+        status.style.display = 'block';
+    }
+
+    function searchManualEAN() {
+        const eanInput = document.getElementById('manualEAN');
+        const ean = eanInput.value.trim();
+        
+        if (!ean) {
+            alert('Voer een EAN nummer in');
+            return;
+        }
+
+        if (productDatabase.length === 0) {
+            alert('Upload eerst een CSV bestand met productgegevens.');
+            return;
+        }
+
+        searchCount++;
+        updateStats();
+
+        const product = findProduct(ean);
+        
+        if (product) {
+            foundCount++;
+            updateStats();
+            showProductModal(product);
+            eanInput.value = '';
+            
+            if (navigator.vibrate) {
+                navigator.vibrate([100, 50, 100]);
+            }
+        } else {
+            alert(`Geen product gevonden voor EAN: ${ean}`);
+            if (navigator.vibrate) {
+                navigator.vibrate(200);
+            }
+        }
+    }
+
+    function findProduct(ean) {
+        if (!ean) return null;
+        
+        const cleanEAN = String(ean).replace(/[^\d]/g, '');
+        
+        let product = productDatabase.find(p => p.ean === cleanEAN);
+        if (product) return product;
+        
+        const paddedEAN = cleanEAN.padStart(13, '0');
+        product = productDatabase.find(p => p.ean13 === paddedEAN);
+        if (product) return product;
+        
+        const trimmedEAN = cleanEAN.replace(/^0+/, '');
+        product = productDatabase.find(p => p.ean.replace(/^0+/, '') === trimmedEAN);
+        if (product) return product;
+        
+        return productDatabase.find(p => 
+            p.ean.includes(cleanEAN) || cleanEAN.includes(p.ean) ||
+            p.ean13.includes(cleanEAN) || cleanEAN.includes(p.ean13)
+        );
+    }
+
+    function showProductModal(product) {
+        const modal = document.getElementById('productModal');
+        const productInfo = document.getElementById('productInfo');
+        
+        productInfo.innerHTML = `
+            <p><strong>📦 Product:</strong><br>${product.description}</p>
+            <p><strong>💰 Prijs:</strong><br>${product.price}</p>
+            <p><strong>🏷️ EAN:</strong><br>${product.ean}</p>
+        `;
+        
+        modal.classList.add('show');
+    }
+
+    function closeModal() {
+        document.getElementById('productModal').classList.remove('show');
+        // Refocus on input for next scan
+        setTimeout(() => {
+            document.getElementById('manualEAN').focus();
+        }, 300);
+    }
+
+    function updateStats() {
+        document.getElementById('searchCount').textContent = searchCount;
+        document.getElementById('foundCount').textContent = foundCount;
+        document.getElementById('dbCount').textContent = productDatabase.length;
+    }
+
+    function showDuplicateNotification(totalRemoved, uniqueEANs) {
+        const notification = document.createElement('div');
+        notification.className = 'notification';
+        notification.innerHTML = `
+            <div style="font-weight: bold; margin-bottom: 8px;">🔍 Duplicaten Opgeruimd</div>
+            <div>
+                ${totalRemoved} dubbele EAN's verwijderd<br>
+                ${uniqueEANs} EAN's hadden meerdere prijzen<br>
+                <strong>Goedkoopste prijs behouden per EAN</strong>
+            </div>
+        `;
+        
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            if (notification.parentNode) {
+                document.body.removeChild(notification);
+            }
+        }, 5000);
+    }
+
+    // Handle modal clicks
+    document.getElementById('productModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeModal();
+        }
+    });
+
+    // Handle escape key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const modal = document.getElementById('productModal');
+            if (modal.classList.contains('show')) {
+                closeModal();
+            }
+        }
+    });
+</script>
+```
+
+</body>
+</html>
